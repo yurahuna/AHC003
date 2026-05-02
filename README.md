@@ -63,10 +63,11 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 17A | model 更新後 residual で bias 更新 | 948,781,620.76 | 130 ms | 100/100 | 採用 | 直前 best: 945,993,482.63。大域モデル更新後の残差だけを bias に配ると改善。ログ: `tools/out/step17a_bias_after_model_update.txt` |
 | Step 17B | count-aware bias update | 952,933,191.77 | 196 ms | 100/100 | 採用 | 直前 best: 948,781,620.76。通過回数の多い辺ほど bias 更新を弱めて改善。ログ: `tools/out/step17b_count_aware_bias.txt` |
 | Step 18A | Dijkstra 候補の penalty 違いを複数追加 | 952,973,729.69 | 160 ms | 100/100 | 採用 | 直前 best: 952,933,191.77。step penalty 0/100/300 の Dijkstra 候補を追加して小幅改善。ログ: `tools/out/step18a_multi_penalty_dijkstra.txt` |
+| Step 19 | 最終整理・再評価 | 952,973,729.69 | 181 ms | 100/100 | final | 直前 best: 952,973,729.69。採用済み改善のみを残して再評価。ログ: `tools/out/step19_final.txt` |
 
-## AHC003 追加改善まとめ
+## AHC003 Step 11-14 追加改善まとめ
 
-### 追加後の最終 solver 概要
+### Step 14 時点の solver 概要
 
 - 60 変数の `H[30], V[30]` を主モデルとして維持。
 - 固定分割 15 の residual `HR[30][2], VR[30][2]` を追加し、`k>=200` から評価・更新に使用。
@@ -89,7 +90,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 - Step 12B: bias beta schedule 単独。
 - Step 12C: bias decay + schedule。
 
-### 追加改善後の最終 100 ケース結果
+### Step 14 時点の 100 ケース結果
 
 - 最終 100 ケース平均スコア: 941,435,675.65
 - 最大実行時間: 147 ms
@@ -103,11 +104,13 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 
 - 60 変数の行列モデル: 横辺は行ごとの `H[30]`、縦辺は列ごとの `V[30]`。
 - オンライン SGD 更新: `eta=0.70/0.40/0.16`, `lambda=5.0`。
+- 100 クエリごとに過去観測から `H/V` を ridge refit し、20% blend。
 - 候補生成: L 字 2 候補、全行 V-H-V、全列 H-V-H、矩形制限 Dijkstra。
 - 遠回り抑制: `k<200:1000`, `k<500:300`, else `0`。
 - 固定分割 15 の residual `HR[30][2], VR[30][2]` を `k>=200` から使用。
-- 個別辺 bias: `beta=1.00`, clip `[-2000,2000]`, decay `0.9995`。
-- Dijkstra は後半 margin 8 とパス長 cap を使用。
+- 個別辺 bias: model 更新後の残差を使い、`beta=1.00`, clip `[-2000,2000]`, decay `0.9995`。
+- bias 更新は通過回数に応じて `1/sqrt(1+count/8)` で減衰。
+- Dijkstra は後半 margin 8、パス長 cap、step penalty 0/100/300 の複数候補を使用。
 
 ### 採用された改善一覧
 
@@ -121,6 +124,10 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 - Step 11A/11C: 固定 15 分割 residual と `k>=200` 有効化。
 - Step 12A: bias decay `0.9995`。
 - Step 13A/13B: 後半 Dijkstra margin 8 とパス長 cap。
+- Step 16A: 60 変数 `H/V` の periodic ridge refit。
+- Step 17A: model 更新後 residual で bias 更新。
+- Step 17B: count-aware bias update。
+- Step 18A: Dijkstra の step penalty 違いを複数候補化。
 
 ### 不採用だった改善一覧
 
@@ -130,11 +137,14 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 - Step 10: Dijkstra 開始タイミング変更、Dijkstra margin 3/7、detour penalty 無効、過大な `bias beta=2.00`、過大な `eta=1.00/0.60/0.24`。
 - Step 11B: residual 更新倍率 `0.50`。
 - Step 12B/12C: bias schedule 単独、bias decay + schedule。
+- Step 15A/15B: bias profile による split 推定。
+- Step 15C: Step 15A/15B 不採用のためスキップ。
+- Step 16B: `H/V + residual` の periodic ridge refit。
 
 ### 最終 100 ケース結果
 
-- 最終 100 ケース平均スコア: 941,435,675.65
-- 最大実行時間: 147 ms
+- 最終 100 ケース平均スコア: 952,973,729.69
+- 最大実行時間: 181 ms
 - AC 数: 100/100
-- 最終採用 solver commit hash: `169b8b5`
-- 最終評価ログ: `tools/out/step14_final.txt`
+- 最終採用 solver code commit: `a834243`
+- 最終評価ログ: `tools/out/step19_final.txt`
