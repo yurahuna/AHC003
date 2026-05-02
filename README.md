@@ -46,3 +46,38 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 10L | parameter tuning: eta=0.50/0.30/0.12 | 938,944,026.83 | 128 ms | 100/100 | 候補 | 直前 best: 938,514,190.30。改善したが eta=0.70/0.40/0.16 が上回った。ログ: `tools/out/step10l_eta_large.txt` |
 | Step 10M | parameter tuning: eta=0.70/0.40/0.16 | 939,215,411.63 | 219 ms | 100/100 | 採用 | 直前 best: 938,514,190.30。eta 探索で最良。ログ: `tools/out/step10m_eta_larger.txt` |
 | Step 10N | parameter tuning: eta=1.00/0.60/0.24 | 935,224,632.77 | 186 ms | 100/100 | 不採用 | 直前 best: 938,514,190.30。更新過大で平均悪化。ログ: `tools/out/step10n_eta_very_large.txt` |
+
+## AHC003 最終まとめ
+
+### 最終採用 solver の概要
+
+- 60 変数の行列モデル: 横辺は行ごとの `H[30]`、縦辺は列ごとの `V[30]`。
+- オンライン SGD 更新: `eta=0.70/0.40/0.16`, `lambda=5.0`。
+- 候補生成: L 字 2 候補、全行 V-H-V、全列 H-V-H、矩形制限 Dijkstra。
+- 遠回り抑制: `k<200:1000`, `k<500:300`, else `0`。
+- 個別辺 bias: `beta=1.00`, clip `[-2000,2000]`。
+
+### 採用された改善一覧
+
+- Step 1: 安定な L 字ベースライン。
+- Step 2: `H[30], V[30]` の 60 変数 SGD。
+- Step 3: 全行経由・全列経由候補。
+- Step 4: 序盤の遠回り抑制 penalty。
+- Step 5: 矩形制限 Dijkstra 候補。
+- Step 9: 個別辺 bias。
+- Step 10: `bias beta=1.00`、`eta=0.70/0.40/0.16`。
+
+### 不採用だった改善一覧
+
+- Step 6: err clip、eta 縮小、lambda=10。
+- Step 7: 固定 15 分割の 120 変数モデル。
+- Step 8: Step 7 不採用のためスキップ。
+- Step 10: Dijkstra 開始タイミング変更、Dijkstra margin 3/7、detour penalty 無効、過大な `bias beta=2.00`、過大な `eta=1.00/0.60/0.24`。
+
+### 最終 100 ケース結果
+
+- 最終 100 ケース平均スコア: 939,215,411.63
+- 最大実行時間: 219 ms
+- AC 数: 100/100
+- 最終採用 solver commit hash: `90c53dc`
+- 最終評価ログ: `tools/out/step10m_eta_larger.txt`
