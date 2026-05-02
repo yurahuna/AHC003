@@ -71,6 +71,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | --- | --- | ---: | ---: | ---: | --- | --- |
 | Step 20 baseline | 現 best solver 再評価 | 952,973,729.69 | 262 ms | 100/100 | baseline | HEAD `f620f8b`, code `a834243`; ログ: `tools/out/step20_baseline_recheck.txt` |
 | Step 20A | count-based LCB Dijkstra 候補追加 | 952,973,729.69 | 168 ms | 100/100 | 不採用 | Avg が現 best と同値で改善なし。solver は baseline に戻した。ログ: `tools/out/step20a_count_lcb_candidate.txt` |
+| Step 20B | LCB 候補に mean margin filter | 952,973,729.69 | 184 ms | 100/100 | 不採用 | Avg が現 best と同値で改善なし。LCB 候補だけ filter。ログ: `tools/out/step20b_lcb_margin_filter.txt` |
 
 ## AHC003 Step 11-14 追加改善まとめ
 
