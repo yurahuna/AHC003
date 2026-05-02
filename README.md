@@ -52,6 +52,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 12A | bias decay 0.9995 | 941,368,288.68 | 139 ms | 100/100 | 採用 | 直前 best: 940,398,998.94。既存 bias を各クエリで弱く減衰。ログ: `tools/out/step12a_bias_decay_09995.txt` |
 | Step 12B | bias beta schedule | 940,077,286.25 | 151 ms | 100/100 | 不採用 | 直前 best: 941,368,288.68。schedule 単独では平均悪化。ログ: `tools/out/step12b_bias_schedule.txt` |
 | Step 12C | bias decay + schedule | 939,347,726.64 | 146 ms | 100/100 | 不採用 | 直前 best: 941,368,288.68。組み合わせると平均悪化。ログ: `tools/out/step12c_bias_decay_schedule.txt` |
+| Step 13A | Dijkstra margin を後半だけ 8 に拡大 | 941,422,556.62 | 149 ms | 100/100 | 採用 | 直前 best: 941,368,288.68。`k>=800` の探索余地を拡大して微改善。ログ: `tools/out/step13a_dijkstra_margin_late8.txt` |
 
 ## AHC003 最終まとめ
 

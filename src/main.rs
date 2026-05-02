@@ -291,8 +291,10 @@ fn dijkstra_path(s: Pos, t: Pos, model: &Model, query_index: usize) -> Option<St
         return None;
     } else if query_index < 500 {
         2
-    } else {
+    } else if query_index < 800 {
         5
+    } else {
+        8
     };
 
     let row_min = s.i.min(t.i).saturating_sub(margin);
