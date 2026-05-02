@@ -11,6 +11,10 @@ const BIAS_BETA: f64 = 1.00;
 const BIAS_DECAY: f64 = 0.9995;
 const RESIDUAL_LIMIT: f64 = 2500.0;
 const RESIDUAL_RATE: f64 = 0.25;
+const HV_REFIT_START: usize = 200;
+const HV_REFIT_INTERVAL: usize = 100;
+const HV_REFIT_RIDGE: f64 = 50.0;
+const HV_REFIT_BLEND: f64 = 0.20;
 
 #[derive(Clone, Copy)]
 struct Pos {
@@ -47,6 +51,14 @@ struct Model {
     vr: [[f64; 2]; N],
     h_bias: [[f64; E]; N],
     v_bias: [[f64; N]; E],
+    observations: Vec<Observation>,
+}
+
+#[derive(Clone)]
+struct Observation {
+    features: Features,
+    observed: f64,
+    query_index: usize,
 }
 
 #[derive(Clone, Copy)]
@@ -88,6 +100,7 @@ impl Model {
             vr: [[0.0; 2]; N],
             h_bias: [[0.0; E]; N],
             v_bias: [[0.0; N]; E],
+            observations: Vec::new(),
         }
     }
 
@@ -164,6 +177,31 @@ impl Model {
         cost
     }
 
+    fn residual_contribution(&self, features: &Features, query_index: usize) -> f64 {
+        if !Self::residual_enabled(query_index) {
+            return 0.0;
+        }
+        let mut cost = 0.0;
+        for i in 0..N {
+            for side in 0..2 {
+                cost += features.hr[i][side] * self.hr[i][side];
+                cost += features.vr[i][side] * self.vr[i][side];
+            }
+        }
+        cost
+    }
+
+    fn bias_contribution(&self, features: &Features) -> f64 {
+        features
+            .edges
+            .iter()
+            .map(|&edge| match edge {
+                Edge::Horizontal { row, col } => self.h_bias[row][col],
+                Edge::Vertical { row, col } => self.v_bias[row][col],
+            })
+            .sum()
+    }
+
     fn update(&mut self, features: &Features, observed: f64, query_index: usize) {
         let pred = self.estimate(features, query_index);
         let pred_with_bias = self.estimate_with_bias(features, query_index);
@@ -231,7 +269,94 @@ impl Model {
                 }
             }
         }
+
+        self.observations.push(Observation {
+            features: features.clone(),
+            observed,
+            query_index,
+        });
+        if query_index + 1 >= HV_REFIT_START && (query_index + 1) % HV_REFIT_INTERVAL == 0 {
+            self.refit_hv();
+        }
     }
+
+    fn refit_hv(&mut self) {
+        const M: usize = 2 * N;
+        let mut mat = vec![vec![0.0; M]; M];
+        let mut rhs = vec![0.0; M];
+        for i in 0..N {
+            mat[i][i] += HV_REFIT_RIDGE;
+            rhs[i] += HV_REFIT_RIDGE * self.h[i];
+            mat[N + i][N + i] += HV_REFIT_RIDGE;
+            rhs[N + i] += HV_REFIT_RIDGE * self.v[i];
+        }
+
+        for obs in &self.observations {
+            let target = obs.observed
+                - self.residual_contribution(&obs.features, obs.query_index)
+                - self.bias_contribution(&obs.features);
+            let mut indices = Vec::with_capacity(60);
+            for i in 0..N {
+                if obs.features.h[i] != 0.0 {
+                    indices.push((i, obs.features.h[i]));
+                }
+                if obs.features.v[i] != 0.0 {
+                    indices.push((N + i, obs.features.v[i]));
+                }
+            }
+            for &(a, ca) in &indices {
+                rhs[a] += ca * target;
+                for &(b, cb) in &indices {
+                    mat[a][b] += ca * cb;
+                }
+            }
+        }
+
+        if let Some(solution) = solve_linear_system(mat, rhs) {
+            for i in 0..N {
+                self.h[i] = (self.h[i] * (1.0 - HV_REFIT_BLEND) + solution[i] * HV_REFIT_BLEND)
+                    .clamp(MIN_EDGE_COST, 10000.0);
+                self.v[i] = (self.v[i] * (1.0 - HV_REFIT_BLEND) + solution[N + i] * HV_REFIT_BLEND)
+                    .clamp(MIN_EDGE_COST, 10000.0);
+            }
+        }
+    }
+}
+
+fn solve_linear_system(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>> {
+    let n = b.len();
+    for col in 0..n {
+        let mut pivot = col;
+        for row in col + 1..n {
+            if a[row][col].abs() > a[pivot][col].abs() {
+                pivot = row;
+            }
+        }
+        if a[pivot][col].abs() < 1e-9 {
+            return None;
+        }
+        a.swap(col, pivot);
+        b.swap(col, pivot);
+        let div = a[col][col];
+        for j in col..n {
+            a[col][j] /= div;
+        }
+        b[col] /= div;
+        for row in 0..n {
+            if row == col {
+                continue;
+            }
+            let factor = a[row][col];
+            if factor == 0.0 {
+                continue;
+            }
+            for j in col..n {
+                a[row][j] -= factor * a[col][j];
+            }
+            b[row] -= factor * b[col];
+        }
+    }
+    Some(b)
 }
 
 fn append_vertical(path: &mut String, from: usize, to: usize) {
