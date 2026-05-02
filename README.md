@@ -84,6 +84,8 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 22B-2 | Thompson sampling Dijkstra 候補 4本 | 952,973,729.69 | 194 ms | 100/100 | 不採用 | 現 best と同値で改善なし。ログ: `tools/out/step22b_thompson_4.txt` |
 | Step 23A | information gain 評価 | 952,946,839.77 | 196 ms | 100/100 | 不採用 | Avg 悪化。solver は Step 21A に戻した。ログ: `tools/out/step23a_information_gain_select.txt` |
 | Step 23B | future VOI 近似（対角 W） | 952,847,720.24 | 191 ms | 100/100 | 不採用 | Avg 悪化。solver は Step 21A に戻した。ログ: `tools/out/step23b_future_voi.txt` |
+| Step 24A | 探索 cutoff sweep 400/500/600 | - | - | - | スキップ | 採用済み探索選択がないため対象なし。Step 21A は compute-only。 |
+| Step 24B | 探索候補の採用率制限 | - | - | - | スキップ | 採用済み探索候補がないため対象なし。 |
 
 ## AHC003 Step 11-14 追加改善まとめ
 
