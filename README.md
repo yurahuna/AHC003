@@ -29,3 +29,5 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 6A | SGD 安定化: err を pred の ±15% に clip | 888,565,850.77 | 117 ms | 100/100 | 不採用 | 直前 best: 908,104,348.58。学習が鈍り平均悪化。ログ: `tools/out/step06a_err_clip.txt` |
 | Step 6B | SGD 安定化: eta を 0.25/0.15/0.06 に縮小 | 902,344,460.16 | 122 ms | 100/100 | 不採用 | 直前 best: 908,104,348.58。平均悪化。ログ: `tools/out/step06b_smaller_eta.txt` |
 | Step 6C | SGD 安定化: lambda=10 | 906,001,286.80 | 113 ms | 100/100 | 不採用 | 直前 best: 908,104,348.58。平均悪化。ログ: `tools/out/step06c_lambda10.txt` |
+| Step 7 | 120 変数の固定 15 分割モデル | 906,121,215.73 | 116 ms | 100/100 | 不採用 | 直前 best: 908,104,348.58。固定分割では平均悪化。ログ: `tools/out/step07_fixed_split_120.txt` |
+| Step 8 | 分割位置の軽い探索 | - | - | - | スキップ | Step 7 が不採用のため実施せず。 |
