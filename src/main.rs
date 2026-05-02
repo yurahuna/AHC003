@@ -8,6 +8,7 @@ const Q: usize = 1000;
 const MIN_EDGE_COST: f64 = 100.0;
 const BIAS_LIMIT: f64 = 2000.0;
 const BIAS_BETA: f64 = 1.00;
+const BIAS_DECAY: f64 = 0.9995;
 const RESIDUAL_LIMIT: f64 = 2500.0;
 const RESIDUAL_RATE: f64 = 0.25;
 
@@ -201,6 +202,17 @@ impl Model {
                         + RESIDUAL_RATE * eta * err * features.vr[i][side] / den)
                         .clamp(-RESIDUAL_LIMIT, RESIDUAL_LIMIT);
                 }
+            }
+        }
+
+        for row in 0..N {
+            for col in 0..E {
+                self.h_bias[row][col] *= BIAS_DECAY;
+            }
+        }
+        for row in 0..E {
+            for col in 0..N {
+                self.v_bias[row][col] *= BIAS_DECAY;
             }
         }
 

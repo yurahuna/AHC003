@@ -49,6 +49,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 11A | residual split 補正、固定分割15 rate=0.25 | 940,122,642.02 | 187 ms | 100/100 | 採用 | 直前 best: 939,215,411.63。H/V を維持し HR/VR residual を追加。ログ: `tools/out/step11a_residual_split_fixed15.txt` |
 | Step 11B | residual split 補正、固定分割15 rate=0.50 | 939,611,746.66 | 182 ms | 100/100 | 不採用 | 直前 best: 940,122,642.02。residual 更新が強すぎて平均悪化。ログ: `tools/out/step11b_residual_split_rate050.txt` |
 | Step 11C | residual split を k>=200 から有効化 | 940,398,998.94 | 125 ms | 100/100 | 採用 | 直前 best: 940,122,642.02。序盤の residual ノイズを抑制して改善。ログ: `tools/out/step11c_residual_split_after200.txt` |
+| Step 12A | bias decay 0.9995 | 941,368,288.68 | 139 ms | 100/100 | 採用 | 直前 best: 940,398,998.94。既存 bias を各クエリで弱く減衰。ログ: `tools/out/step12a_bias_decay_09995.txt` |
 
 ## AHC003 最終まとめ
 
