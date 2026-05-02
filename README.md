@@ -55,6 +55,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 13A | Dijkstra margin を後半だけ 8 に拡大 | 941,422,556.62 | 149 ms | 100/100 | 採用 | 直前 best: 941,368,288.68。`k>=800` の探索余地を拡大して微改善。ログ: `tools/out/step13a_dijkstra_margin_late8.txt` |
 | Step 13B | Dijkstra パス長 cap | 941,435,675.65 | 133 ms | 100/100 | 採用 | 直前 best: 941,422,556.62。マンハッタン距離+extra 超過の Dijkstra 候補を除外。ログ: `tools/out/step13b_dijkstra_len_cap.txt` |
 | Step 14 | 最終パラメータ整理・再評価 | 941,435,675.65 | 147 ms | 100/100 | final | 直前 best: 941,435,675.65。採用済み改善のみを残して再評価。ログ: `tools/out/step14_final.txt` |
+| Step 15A | bias profile による軽量分割推定 | 940,960,130.84 | 126 ms | 100/100 | 不採用 | 直前 best: 941,435,675.65。bias profile で split を動かすと平均悪化。ログ: `tools/out/step15a_bias_profile_split.txt` |
 
 ## AHC003 追加改善まとめ
 
