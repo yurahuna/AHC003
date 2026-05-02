@@ -59,6 +59,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 15B | bias profile split を k>=500 から更新 | 941,143,578.28 | 129 ms | 100/100 | 不採用 | 直前 best: 941,435,675.65。後半開始でも平均悪化。ログ: `tools/out/step15b_bias_profile_split_after500.txt` |
 | Step 15C | split を直接観測誤差で選択 | - | - | - | スキップ | Step 15A/15B が不採用のため実施せず。 |
 | Step 16A | 60変数 H/V の periodic ridge refit | 945,993,482.63 | 129 ms | 100/100 | 採用 | 直前 best: 941,435,675.65。100クエリごとに H/V を ridge refit して 20% blend。ログ: `tools/out/step16a_ridge_refit_hv.txt` |
+| Step 16B | H/V + residual の periodic ridge refit | 945,377,210.08 | 159 ms | 100/100 | 不採用 | 直前 best: 945,993,482.63。residual まで refit すると平均悪化。ログ: `tools/out/step16b_ridge_refit_hv_residual.txt` |
 
 ## AHC003 追加改善まとめ
 
