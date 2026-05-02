@@ -87,6 +87,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 24A | 探索 cutoff sweep 400/500/600 | - | - | - | スキップ | 採用済み探索選択がないため対象なし。Step 21A は compute-only。 |
 | Step 24B | 探索候補の採用率制限 | - | - | - | スキップ | 採用済み探索候補がないため対象なし。 |
 | Step 25 | 最終整理・再評価 | 952,973,729.69 | 177 ms | 100/100 | final | code `27a7d5e`; 採用済みは Step 21A の compute-only のみ。ログ: `tools/out/step25_final.txt` |
+| Step 26A | split position simulated annealing | 952,848,267.06 | 207 ms | 100/100 | 不採用 | 直近500観測SSEを目的関数に100ターンごと300 proposalで split を探索。Avg 悪化のため solver は Step 21A に戻した。ログ: `tools/out/step26a_split_annealing_map.txt` |
 
 ## AHC003 Step 11-14 追加改善まとめ
 
