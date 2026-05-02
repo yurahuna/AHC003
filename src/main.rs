@@ -105,6 +105,22 @@ fn make_l_path(s: Pos, t: Pos, horizontal_first: bool) -> String {
     path
 }
 
+fn make_vhv_path(s: Pos, t: Pos, row: usize) -> String {
+    let mut path = String::new();
+    append_vertical(&mut path, s.i, row);
+    append_horizontal(&mut path, s.j, t.j);
+    append_vertical(&mut path, row, t.i);
+    path
+}
+
+fn make_hvh_path(s: Pos, t: Pos, col: usize) -> String {
+    let mut path = String::new();
+    append_horizontal(&mut path, s.j, col);
+    append_vertical(&mut path, s.i, t.i);
+    append_horizontal(&mut path, col, t.j);
+    path
+}
+
 fn path_features(s: Pos, path: &str) -> Features {
     let mut features = Features {
         h: [0.0; N],
@@ -184,8 +200,7 @@ fn is_valid_path(s: Pos, t: Pos, path: &str) -> bool {
     i == t.i && j == t.j
 }
 
-fn build_candidate(s: Pos, t: Pos, path: String, model: &Model) -> Candidate {
-    debug_assert!(is_valid_path(s, t, &path));
+fn build_candidate(s: Pos, path: String, model: &Model) -> Candidate {
     let features = path_features(s, &path);
     let estimated_cost = model.estimate(&features);
     Candidate {
@@ -195,15 +210,35 @@ fn build_candidate(s: Pos, t: Pos, path: String, model: &Model) -> Candidate {
     }
 }
 
-fn choose_path(s: Pos, t: Pos, model: &Model) -> Candidate {
-    let horizontal_first = build_candidate(s, t, make_l_path(s, t, true), model);
-    let vertical_first = build_candidate(s, t, make_l_path(s, t, false), model);
-
-    if horizontal_first.estimated_cost <= vertical_first.estimated_cost {
-        horizontal_first
-    } else {
-        vertical_first
+fn consider_candidate(best: &mut Option<Candidate>, s: Pos, t: Pos, path: String, model: &Model) {
+    if !is_valid_path(s, t, &path) {
+        return;
     }
+
+    let candidate = build_candidate(s, path, model);
+    if best
+        .as_ref()
+        .is_none_or(|current| candidate.estimated_cost < current.estimated_cost)
+    {
+        *best = Some(candidate);
+    }
+}
+
+fn choose_path(s: Pos, t: Pos, model: &Model) -> Candidate {
+    let mut best = None;
+    consider_candidate(&mut best, s, t, make_l_path(s, t, true), model);
+    consider_candidate(&mut best, s, t, make_l_path(s, t, false), model);
+
+    for row in 0..N {
+        consider_candidate(&mut best, s, t, make_vhv_path(s, t, row), model);
+    }
+    for col in 0..N {
+        consider_candidate(&mut best, s, t, make_hvh_path(s, t, col), model);
+    }
+
+    let candidate = best.expect("at least one L-shaped path must be valid");
+    debug_assert!(is_valid_path(s, t, &candidate.path));
+    candidate
 }
 
 fn main() {

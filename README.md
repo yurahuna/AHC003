@@ -23,3 +23,4 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | baseline | 現状確認・評価基盤 | 0.00 | 4 ms | 0/100 | baseline | 直前 best: なし。solver は空実装のまま評価。ログ: `tools/out/step00_baseline.txt` |
 | Step 1 | 安定な L 字ベースライン | 626,099,555.06 | 74 ms | 100/100 | 採用 | 直前 best: 0.00。横優先/縦優先 L 字候補のみ。ログ: `tools/out/step01_l_shape.txt` |
 | Step 2 | H[30], V[30] の 60 変数 SGD | 713,784,952.56 | 72 ms | 100/100 | 採用 | 直前 best: 626,099,555.06。L 字 2 候補を推定コストで選択。ログ: `tools/out/step02_60var_sgd.txt` |
+| Step 3 | 全行経由・全列経由候補の追加 | 864,081,513.66 | 101 ms | 100/100 | 採用 | 直前 best: 713,784,952.56。合法性チェックを通る V-H-V/H-V-H 候補を追加。ログ: `tools/out/step03_all_rows_cols.txt` |
