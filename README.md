@@ -25,3 +25,4 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 2 | H[30], V[30] の 60 変数 SGD | 713,784,952.56 | 72 ms | 100/100 | 採用 | 直前 best: 626,099,555.06。L 字 2 候補を推定コストで選択。ログ: `tools/out/step02_60var_sgd.txt` |
 | Step 3 | 全行経由・全列経由候補の追加 | 864,081,513.66 | 101 ms | 100/100 | 採用 | 直前 best: 713,784,952.56。合法性チェックを通る V-H-V/H-V-H 候補を追加。ログ: `tools/out/step03_all_rows_cols.txt` |
 | Step 4 | 遠回り抑制 penalty | 864,103,501.80 | 94 ms | 100/100 | 採用 | 直前 best: 864,081,513.66。`k<200:1000`, `k<500:300`, else `0`。ログ: `tools/out/step04_detour_penalty.txt` |
+| Step 5 | 推定重みによる矩形制限 Dijkstra 候補 | 908,104,348.58 | 109 ms | 100/100 | 採用 | 直前 best: 864,103,501.80。`k<200` 無効、`k<500` margin 2、以降 margin 5。ログ: `tools/out/step05_rect_dijkstra.txt` |

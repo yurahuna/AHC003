@@ -1,3 +1,5 @@
+use std::cmp::Ordering;
+use std::collections::BinaryHeap;
 use std::io::{self, BufRead, Write};
 
 const N: usize = 30;
@@ -26,6 +28,36 @@ struct Candidate {
 struct Model {
     h: [f64; N],
     v: [f64; N],
+}
+
+#[derive(Clone, Copy)]
+struct State {
+    cost: f64,
+    node: usize,
+}
+
+impl Eq for State {}
+
+impl PartialEq for State {
+    fn eq(&self, other: &Self) -> bool {
+        self.cost == other.cost && self.node == other.node
+    }
+}
+
+impl Ord for State {
+    fn cmp(&self, other: &Self) -> Ordering {
+        other
+            .cost
+            .partial_cmp(&self.cost)
+            .unwrap_or(Ordering::Equal)
+            .then_with(|| self.node.cmp(&other.node))
+    }
+}
+
+impl PartialOrd for State {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
 }
 
 impl Model {
@@ -119,6 +151,83 @@ fn make_hvh_path(s: Pos, t: Pos, col: usize) -> String {
     append_vertical(&mut path, s.i, t.i);
     append_horizontal(&mut path, col, t.j);
     path
+}
+
+fn dijkstra_path(s: Pos, t: Pos, model: &Model, query_index: usize) -> Option<String> {
+    let margin = if query_index < 200 {
+        return None;
+    } else if query_index < 500 {
+        2
+    } else {
+        5
+    };
+
+    let row_min = s.i.min(t.i).saturating_sub(margin);
+    let row_max = (s.i.max(t.i) + margin).min(N - 1);
+    let col_min = s.j.min(t.j).saturating_sub(margin);
+    let col_max = (s.j.max(t.j) + margin).min(N - 1);
+    let start = s.i * N + s.j;
+    let goal = t.i * N + t.j;
+    let mut dist = vec![f64::INFINITY; N * N];
+    let mut prev = vec![None::<(usize, u8)>; N * N];
+    let mut heap = BinaryHeap::new();
+
+    dist[start] = 0.0;
+    heap.push(State {
+        cost: 0.0,
+        node: start,
+    });
+
+    while let Some(State { cost, node }) = heap.pop() {
+        if node == goal {
+            break;
+        }
+        if cost > dist[node] {
+            continue;
+        }
+
+        let i = node / N;
+        let j = node % N;
+        let mut relax = |ni: usize, nj: usize, ch: u8, edge_cost: f64| {
+            let next = ni * N + nj;
+            let next_cost = cost + edge_cost;
+            if next_cost < dist[next] {
+                dist[next] = next_cost;
+                prev[next] = Some((node, ch));
+                heap.push(State {
+                    cost: next_cost,
+                    node: next,
+                });
+            }
+        };
+
+        if i > row_min {
+            relax(i - 1, j, b'U', model.v[j]);
+        }
+        if i < row_max {
+            relax(i + 1, j, b'D', model.v[j]);
+        }
+        if j > col_min {
+            relax(i, j - 1, b'L', model.h[i]);
+        }
+        if j < col_max {
+            relax(i, j + 1, b'R', model.h[i]);
+        }
+    }
+
+    if !dist[goal].is_finite() {
+        return None;
+    }
+
+    let mut cur = goal;
+    let mut chars = Vec::new();
+    while cur != start {
+        let (p, ch) = prev[cur]?;
+        chars.push(ch as char);
+        cur = p;
+    }
+    chars.reverse();
+    Some(chars.into_iter().collect())
 }
 
 fn path_features(s: Pos, path: &str) -> Features {
@@ -273,6 +382,9 @@ fn choose_path(s: Pos, t: Pos, model: &Model, query_index: usize) -> Candidate {
             model,
             query_index,
         );
+    }
+    if let Some(path) = dijkstra_path(s, t, model, query_index) {
+        consider_candidate(&mut best, s, t, path, model, query_index);
     }
 
     let candidate = best.expect("at least one L-shaped path must be valid");
