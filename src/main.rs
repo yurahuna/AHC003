@@ -116,42 +116,68 @@ impl Model {
         (self.v[col] + self.vr[col][side] + self.v_bias[row][col]).max(MIN_EDGE_COST)
     }
 
-    fn estimate_with_bias(&self, features: &Features) -> f64 {
+    fn residual_enabled(query_index: usize) -> bool {
+        query_index >= 200
+    }
+
+    fn horizontal_cost_at(&self, row: usize, col: usize, query_index: usize) -> f64 {
+        if Self::residual_enabled(query_index) {
+            self.horizontal_cost(row, col)
+        } else {
+            (self.h[row] + self.h_bias[row][col]).max(MIN_EDGE_COST)
+        }
+    }
+
+    fn vertical_cost_at(&self, row: usize, col: usize, query_index: usize) -> f64 {
+        if Self::residual_enabled(query_index) {
+            self.vertical_cost(row, col)
+        } else {
+            (self.v[col] + self.v_bias[row][col]).max(MIN_EDGE_COST)
+        }
+    }
+
+    fn estimate_with_bias(&self, features: &Features, query_index: usize) -> f64 {
         features
             .edges
             .iter()
             .map(|&edge| match edge {
-                Edge::Horizontal { row, col } => self.horizontal_cost(row, col),
-                Edge::Vertical { row, col } => self.vertical_cost(row, col),
+                Edge::Horizontal { row, col } => self.horizontal_cost_at(row, col, query_index),
+                Edge::Vertical { row, col } => self.vertical_cost_at(row, col, query_index),
             })
             .sum()
     }
 
-    fn estimate(&self, features: &Features) -> f64 {
+    fn estimate(&self, features: &Features, query_index: usize) -> f64 {
         let mut cost = 0.0;
+        let use_residual = Self::residual_enabled(query_index);
         for i in 0..N {
             cost += features.h[i] * self.h[i];
             cost += features.v[i] * self.v[i];
-            for side in 0..2 {
-                cost += features.hr[i][side] * self.hr[i][side];
-                cost += features.vr[i][side] * self.vr[i][side];
+            if use_residual {
+                for side in 0..2 {
+                    cost += features.hr[i][side] * self.hr[i][side];
+                    cost += features.vr[i][side] * self.vr[i][side];
+                }
             }
         }
         cost
     }
 
     fn update(&mut self, features: &Features, observed: f64, query_index: usize) {
-        let pred = self.estimate(features);
-        let pred_with_bias = self.estimate_with_bias(features);
+        let pred = self.estimate(features, query_index);
+        let pred_with_bias = self.estimate_with_bias(features, query_index);
         let err = observed - pred;
         let bias_err = observed - pred_with_bias;
+        let use_residual = Self::residual_enabled(query_index);
         let mut den = 5.0;
         for i in 0..N {
             den += features.h[i] * features.h[i];
             den += features.v[i] * features.v[i];
-            for side in 0..2 {
-                den += features.hr[i][side] * features.hr[i][side];
-                den += features.vr[i][side] * features.vr[i][side];
+            if use_residual {
+                for side in 0..2 {
+                    den += features.hr[i][side] * features.hr[i][side];
+                    den += features.vr[i][side] * features.vr[i][side];
+                }
             }
         }
 
@@ -166,13 +192,15 @@ impl Model {
         for i in 0..N {
             self.h[i] = (self.h[i] + eta * err * features.h[i] / den).max(MIN_EDGE_COST);
             self.v[i] = (self.v[i] + eta * err * features.v[i] / den).max(MIN_EDGE_COST);
-            for side in 0..2 {
-                self.hr[i][side] = (self.hr[i][side]
-                    + RESIDUAL_RATE * eta * err * features.hr[i][side] / den)
-                    .clamp(-RESIDUAL_LIMIT, RESIDUAL_LIMIT);
-                self.vr[i][side] = (self.vr[i][side]
-                    + RESIDUAL_RATE * eta * err * features.vr[i][side] / den)
-                    .clamp(-RESIDUAL_LIMIT, RESIDUAL_LIMIT);
+            if use_residual {
+                for side in 0..2 {
+                    self.hr[i][side] = (self.hr[i][side]
+                        + RESIDUAL_RATE * eta * err * features.hr[i][side] / den)
+                        .clamp(-RESIDUAL_LIMIT, RESIDUAL_LIMIT);
+                    self.vr[i][side] = (self.vr[i][side]
+                        + RESIDUAL_RATE * eta * err * features.vr[i][side] / den)
+                        .clamp(-RESIDUAL_LIMIT, RESIDUAL_LIMIT);
+                }
             }
         }
 
@@ -295,16 +323,26 @@ fn dijkstra_path(s: Pos, t: Pos, model: &Model, query_index: usize) -> Option<St
         };
 
         if i > row_min {
-            relax(i - 1, j, b'U', model.vertical_cost(i - 1, j));
+            relax(
+                i - 1,
+                j,
+                b'U',
+                model.vertical_cost_at(i - 1, j, query_index),
+            );
         }
         if i < row_max {
-            relax(i + 1, j, b'D', model.vertical_cost(i, j));
+            relax(i + 1, j, b'D', model.vertical_cost_at(i, j, query_index));
         }
         if j > col_min {
-            relax(i, j - 1, b'L', model.horizontal_cost(i, j - 1));
+            relax(
+                i,
+                j - 1,
+                b'L',
+                model.horizontal_cost_at(i, j - 1, query_index),
+            );
         }
         if j < col_max {
-            relax(i, j + 1, b'R', model.horizontal_cost(i, j));
+            relax(i, j + 1, b'R', model.horizontal_cost_at(i, j, query_index));
         }
     }
 
@@ -425,7 +463,7 @@ fn detour_penalty(query_index: usize) -> f64 {
 
 fn build_candidate(s: Pos, path: String, model: &Model, query_index: usize) -> Candidate {
     let features = path_features(s, &path);
-    let estimated_cost = model.estimate_with_bias(&features);
+    let estimated_cost = model.estimate_with_bias(&features, query_index);
     let evaluation_cost = estimated_cost + detour_penalty(query_index) * features.steps as f64;
     Candidate {
         path,
