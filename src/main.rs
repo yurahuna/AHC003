@@ -421,7 +421,13 @@ fn make_hvh_path(s: Pos, t: Pos, col: usize) -> String {
     path
 }
 
-fn dijkstra_path(s: Pos, t: Pos, model: &Model, query_index: usize) -> Option<String> {
+fn dijkstra_path(
+    s: Pos,
+    t: Pos,
+    model: &Model,
+    query_index: usize,
+    step_penalty: f64,
+) -> Option<String> {
     let margin = if query_index < 200 {
         return None;
     } else if query_index < 500 {
@@ -460,7 +466,7 @@ fn dijkstra_path(s: Pos, t: Pos, model: &Model, query_index: usize) -> Option<St
         let j = node % N;
         let mut relax = |ni: usize, nj: usize, ch: u8, edge_cost: f64| {
             let next = ni * N + nj;
-            let next_cost = cost + edge_cost;
+            let next_cost = cost + edge_cost + step_penalty;
             if next_cost < dist[next] {
                 dist[next] = next_cost;
                 prev[next] = Some((node, ch));
@@ -679,8 +685,10 @@ fn choose_path(s: Pos, t: Pos, model: &Model, query_index: usize) -> Candidate {
             query_index,
         );
     }
-    if let Some(path) = dijkstra_path(s, t, model, query_index) {
-        consider_candidate(&mut best, s, t, path, model, query_index);
+    for step_penalty in [0.0, 100.0, 300.0] {
+        if let Some(path) = dijkstra_path(s, t, model, query_index, step_penalty) {
+            consider_candidate(&mut best, s, t, path, model, query_index);
+        }
     }
 
     let candidate = best.expect("at least one L-shaped path must be valid");
