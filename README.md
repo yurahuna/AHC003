@@ -76,6 +76,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 20C-B | LCB sweep B alpha=50/20, margin=300/120/40 | 952,973,729.69 | 166 ms | 100/100 | 不採用 | 現 best と同値で改善なし。ログ: `tools/out/step20c_lcb_sweep_B.txt` |
 | Step 20C-C | LCB sweep C alpha=120/50, margin=500/220/80 | 952,973,729.69 | 172 ms | 100/100 | 不採用 | 現 best と同値で改善なし。ログ: `tools/out/step20c_lcb_sweep_C.txt` |
 | Step 20C-D | LCB sweep D alpha=80/0, margin=300/0 | 952,973,729.69 | 170 ms | 100/100 | 不採用 | 現 best と同値で改善なし。ログ: `tools/out/step20c_lcb_sweep_D.txt` |
+| Step 21A | 60変数 ridge posterior std 計算のみ | 952,973,729.69 | 169 ms | 100/100 | 採用 | code `27a7d5e`; 経路選択には未使用。ログ: `tools/out/step21a_posterior_std_compute_only.txt` |
 
 ## AHC003 Step 11-14 追加改善まとめ
 
