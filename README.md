@@ -82,6 +82,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 22A | Thompson sampling Dijkstra 候補追加（対角近似1本） | 952,973,729.69 | 191 ms | 100/100 | 不採用 | 現 best と同値で改善なし。solver は Step 21A に戻した。ログ: `tools/out/step22a_thompson_candidate_diag.txt` |
 | Step 22B-1 | Thompson sampling Dijkstra 候補 2本 | 952,973,729.69 | 184 ms | 100/100 | 不採用 | 現 best と同値で改善なし。ログ: `tools/out/step22b_thompson_2.txt` |
 | Step 22B-2 | Thompson sampling Dijkstra 候補 4本 | 952,973,729.69 | 194 ms | 100/100 | 不採用 | 現 best と同値で改善なし。ログ: `tools/out/step22b_thompson_4.txt` |
+| Step 23A | information gain 評価 | 952,946,839.77 | 196 ms | 100/100 | 不採用 | Avg 悪化。solver は Step 21A に戻した。ログ: `tools/out/step23a_information_gain_select.txt` |
 
 ## AHC003 Step 11-14 追加改善まとめ
 
