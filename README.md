@@ -26,3 +26,6 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 3 | 全行経由・全列経由候補の追加 | 864,081,513.66 | 101 ms | 100/100 | 採用 | 直前 best: 713,784,952.56。合法性チェックを通る V-H-V/H-V-H 候補を追加。ログ: `tools/out/step03_all_rows_cols.txt` |
 | Step 4 | 遠回り抑制 penalty | 864,103,501.80 | 94 ms | 100/100 | 採用 | 直前 best: 864,081,513.66。`k<200:1000`, `k<500:300`, else `0`。ログ: `tools/out/step04_detour_penalty.txt` |
 | Step 5 | 推定重みによる矩形制限 Dijkstra 候補 | 908,104,348.58 | 109 ms | 100/100 | 採用 | 直前 best: 864,103,501.80。`k<200` 無効、`k<500` margin 2、以降 margin 5。ログ: `tools/out/step05_rect_dijkstra.txt` |
+| Step 6A | SGD 安定化: err を pred の ±15% に clip | 888,565,850.77 | 117 ms | 100/100 | 不採用 | 直前 best: 908,104,348.58。学習が鈍り平均悪化。ログ: `tools/out/step06a_err_clip.txt` |
+| Step 6B | SGD 安定化: eta を 0.25/0.15/0.06 に縮小 | 902,344,460.16 | 122 ms | 100/100 | 不採用 | 直前 best: 908,104,348.58。平均悪化。ログ: `tools/out/step06b_smaller_eta.txt` |
+| Step 6C | SGD 安定化: lambda=10 | 906,001,286.80 | 113 ms | 100/100 | 不採用 | 直前 best: 908,104,348.58。平均悪化。ログ: `tools/out/step06c_lambda10.txt` |
