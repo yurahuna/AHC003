@@ -31,3 +31,4 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 6C | SGD 安定化: lambda=10 | 906,001,286.80 | 113 ms | 100/100 | 不採用 | 直前 best: 908,104,348.58。平均悪化。ログ: `tools/out/step06c_lambda10.txt` |
 | Step 7 | 120 変数の固定 15 分割モデル | 906,121,215.73 | 116 ms | 100/100 | 不採用 | 直前 best: 908,104,348.58。固定分割では平均悪化。ログ: `tools/out/step07_fixed_split_120.txt` |
 | Step 8 | 分割位置の軽い探索 | - | - | - | スキップ | Step 7 が不採用のため実施せず。 |
+| Step 9 | 個別辺 bias の弱い補正 | 912,040,323.48 | 120 ms | 100/100 | 採用 | 直前 best: 908,104,348.58。`beta=0.02`, bias clip `[-2000,2000]`。ログ: `tools/out/step09_edge_bias.txt` |

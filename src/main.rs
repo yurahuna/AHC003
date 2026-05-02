@@ -3,8 +3,11 @@ use std::collections::BinaryHeap;
 use std::io::{self, BufRead, Write};
 
 const N: usize = 30;
+const E: usize = N - 1;
 const Q: usize = 1000;
 const MIN_EDGE_COST: f64 = 100.0;
+const BIAS_LIMIT: f64 = 2000.0;
+const BIAS_BETA: f64 = 0.02;
 
 #[derive(Clone, Copy)]
 struct Pos {
@@ -16,7 +19,14 @@ struct Pos {
 struct Features {
     h: [f64; N],
     v: [f64; N],
+    edges: Vec<Edge>,
     steps: usize,
+}
+
+#[derive(Clone, Copy)]
+enum Edge {
+    Horizontal { row: usize, col: usize },
+    Vertical { row: usize, col: usize },
 }
 
 struct Candidate {
@@ -28,6 +38,8 @@ struct Candidate {
 struct Model {
     h: [f64; N],
     v: [f64; N],
+    h_bias: [[f64; E]; N],
+    v_bias: [[f64; N]; E],
 }
 
 #[derive(Clone, Copy)]
@@ -65,7 +77,28 @@ impl Model {
         Self {
             h: [5000.0; N],
             v: [5000.0; N],
+            h_bias: [[0.0; E]; N],
+            v_bias: [[0.0; N]; E],
         }
+    }
+
+    fn horizontal_cost(&self, row: usize, col: usize) -> f64 {
+        (self.h[row] + self.h_bias[row][col]).max(MIN_EDGE_COST)
+    }
+
+    fn vertical_cost(&self, row: usize, col: usize) -> f64 {
+        (self.v[col] + self.v_bias[row][col]).max(MIN_EDGE_COST)
+    }
+
+    fn estimate_with_bias(&self, features: &Features) -> f64 {
+        features
+            .edges
+            .iter()
+            .map(|&edge| match edge {
+                Edge::Horizontal { row, col } => self.horizontal_cost(row, col),
+                Edge::Vertical { row, col } => self.vertical_cost(row, col),
+            })
+            .sum()
     }
 
     fn estimate(&self, features: &Features) -> f64 {
@@ -79,7 +112,9 @@ impl Model {
 
     fn update(&mut self, features: &Features, observed: f64, query_index: usize) {
         let pred = self.estimate(features);
+        let pred_with_bias = self.estimate_with_bias(features);
         let err = observed - pred;
+        let bias_err = observed - pred_with_bias;
         let mut den = 5.0;
         for i in 0..N {
             den += features.h[i] * features.h[i];
@@ -97,6 +132,22 @@ impl Model {
         for i in 0..N {
             self.h[i] = (self.h[i] + eta * err * features.h[i] / den).max(MIN_EDGE_COST);
             self.v[i] = (self.v[i] + eta * err * features.v[i] / den).max(MIN_EDGE_COST);
+        }
+
+        if features.steps > 0 {
+            let delta = BIAS_BETA * bias_err / features.steps as f64;
+            for &edge in &features.edges {
+                match edge {
+                    Edge::Horizontal { row, col } => {
+                        self.h_bias[row][col] =
+                            (self.h_bias[row][col] + delta).clamp(-BIAS_LIMIT, BIAS_LIMIT);
+                    }
+                    Edge::Vertical { row, col } => {
+                        self.v_bias[row][col] =
+                            (self.v_bias[row][col] + delta).clamp(-BIAS_LIMIT, BIAS_LIMIT);
+                    }
+                }
+            }
         }
     }
 }
@@ -202,16 +253,16 @@ fn dijkstra_path(s: Pos, t: Pos, model: &Model, query_index: usize) -> Option<St
         };
 
         if i > row_min {
-            relax(i - 1, j, b'U', model.v[j]);
+            relax(i - 1, j, b'U', model.vertical_cost(i - 1, j));
         }
         if i < row_max {
-            relax(i + 1, j, b'D', model.v[j]);
+            relax(i + 1, j, b'D', model.vertical_cost(i, j));
         }
         if j > col_min {
-            relax(i, j - 1, b'L', model.h[i]);
+            relax(i, j - 1, b'L', model.horizontal_cost(i, j - 1));
         }
         if j < col_max {
-            relax(i, j + 1, b'R', model.h[i]);
+            relax(i, j + 1, b'R', model.horizontal_cost(i, j));
         }
     }
 
@@ -234,6 +285,7 @@ fn path_features(s: Pos, path: &str) -> Features {
     let mut features = Features {
         h: [0.0; N],
         v: [0.0; N],
+        edges: Vec::with_capacity(path.len()),
         steps: 0,
     };
     let mut i = s.i;
@@ -243,18 +295,22 @@ fn path_features(s: Pos, path: &str) -> Features {
         match ch {
             b'U' => {
                 features.v[j] += 1.0;
+                features.edges.push(Edge::Vertical { row: i - 1, col: j });
                 i -= 1;
             }
             b'D' => {
                 features.v[j] += 1.0;
+                features.edges.push(Edge::Vertical { row: i, col: j });
                 i += 1;
             }
             b'L' => {
                 features.h[i] += 1.0;
+                features.edges.push(Edge::Horizontal { row: i, col: j - 1 });
                 j -= 1;
             }
             b'R' => {
                 features.h[i] += 1.0;
+                features.edges.push(Edge::Horizontal { row: i, col: j });
                 j += 1;
             }
             _ => unreachable!(),
@@ -321,7 +377,7 @@ fn detour_penalty(query_index: usize) -> f64 {
 
 fn build_candidate(s: Pos, path: String, model: &Model, query_index: usize) -> Candidate {
     let features = path_features(s, &path);
-    let estimated_cost = model.estimate(&features);
+    let estimated_cost = model.estimate_with_bias(&features);
     let evaluation_cost = estimated_cost + detour_penalty(query_index) * features.steps as f64;
     Candidate {
         path,
