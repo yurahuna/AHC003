@@ -204,9 +204,7 @@ impl Model {
 
     fn update(&mut self, features: &Features, observed: f64, query_index: usize) {
         let pred = self.estimate(features, query_index);
-        let pred_with_bias = self.estimate_with_bias(features, query_index);
         let err = observed - pred;
-        let bias_err = observed - pred_with_bias;
         let use_residual = Self::residual_enabled(query_index);
         let mut den = 5.0;
         for i in 0..N {
@@ -242,6 +240,8 @@ impl Model {
                 }
             }
         }
+
+        let bias_err = observed - self.estimate_with_bias(features, query_index);
 
         for row in 0..N {
             for col in 0..E {
