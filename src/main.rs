@@ -372,6 +372,11 @@ fn dijkstra_path(s: Pos, t: Pos, model: &Model, query_index: usize) -> Option<St
         cur = p;
     }
     chars.reverse();
+    let extra = if query_index < 500 { 8 } else { 16 };
+    let manhattan = s.i.abs_diff(t.i) + s.j.abs_diff(t.j);
+    if chars.len() > manhattan + extra {
+        return None;
+    }
     Some(chars.into_iter().collect())
 }
 
