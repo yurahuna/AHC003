@@ -78,6 +78,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 20C-D | LCB sweep D alpha=80/0, margin=300/0 | 952,973,729.69 | 170 ms | 100/100 | 不採用 | 現 best と同値で改善なし。ログ: `tools/out/step20c_lcb_sweep_D.txt` |
 | Step 21A | 60変数 ridge posterior std 計算のみ | 952,973,729.69 | 169 ms | 100/100 | 採用 | code `27a7d5e`; 経路選択には未使用。ログ: `tools/out/step21a_posterior_std_compute_only.txt` |
 | Step 21B | posterior LCB 候補選択 | 952,916,154.44 | 240 ms | 100/100 | 不採用 | Avg 悪化。solver は Step 21A に戻した。ログ: `tools/out/step21b_posterior_lcb_select.txt` |
+| Step 21C | posterior edge LCB Dijkstra 候補追加 | 952,973,729.69 | 186 ms | 100/100 | 不採用 | 現 best と同値で改善なし。solver は Step 21A に戻した。ログ: `tools/out/step21c_posterior_edge_lcb_dijkstra.txt` |
 
 ## AHC003 Step 11-14 追加改善まとめ
 
