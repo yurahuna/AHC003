@@ -7,7 +7,7 @@ const E: usize = N - 1;
 const Q: usize = 1000;
 const MIN_EDGE_COST: f64 = 100.0;
 const BIAS_LIMIT: f64 = 2000.0;
-const BIAS_BETA: f64 = 0.02;
+const BIAS_BETA: f64 = 1.00;
 
 #[derive(Clone, Copy)]
 struct Pos {

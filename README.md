@@ -32,3 +32,10 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 7 | 120 変数の固定 15 分割モデル | 906,121,215.73 | 116 ms | 100/100 | 不採用 | 直前 best: 908,104,348.58。固定分割では平均悪化。ログ: `tools/out/step07_fixed_split_120.txt` |
 | Step 8 | 分割位置の軽い探索 | - | - | - | スキップ | Step 7 が不採用のため実施せず。 |
 | Step 9 | 個別辺 bias の弱い補正 | 912,040,323.48 | 120 ms | 100/100 | 採用 | 直前 best: 908,104,348.58。`beta=0.02`, bias clip `[-2000,2000]`。ログ: `tools/out/step09_edge_bias.txt` |
+| Step 10A | parameter tuning: bias beta=0.01 | 909,921,258.96 | 120 ms | 100/100 | 不採用 | 直前 best: 912,040,323.48。平均悪化。ログ: `tools/out/step10a_bias_beta_001.txt` |
+| Step 10B | parameter tuning: bias beta=0.05 | 915,794,264.87 | 128 ms | 100/100 | 候補 | 直前 best: 912,040,323.48。改善したが beta=1.00 が上回った。ログ: `tools/out/step10b_bias_beta_005.txt` |
+| Step 10C | parameter tuning: bias beta=0.10 | 919,378,344.65 | 126 ms | 100/100 | 候補 | 直前 best: 912,040,323.48。改善したが beta=1.00 が上回った。ログ: `tools/out/step10c_bias_beta_010.txt` |
+| Step 10D | parameter tuning: bias beta=0.20 | 925,889,802.09 | 134 ms | 100/100 | 候補 | 直前 best: 912,040,323.48。改善したが beta=1.00 が上回った。ログ: `tools/out/step10d_bias_beta_020.txt` |
+| Step 10E | parameter tuning: bias beta=0.50 | 937,297,000.77 | 122 ms | 100/100 | 候補 | 直前 best: 912,040,323.48。改善したが beta=1.00 が上回った。ログ: `tools/out/step10e_bias_beta_050.txt` |
+| Step 10F | parameter tuning: bias beta=1.00 | 938,514,190.30 | 124 ms | 100/100 | 採用 | 直前 best: 912,040,323.48。beta 探索で最良。ログ: `tools/out/step10f_bias_beta_100.txt` |
+| Step 10G | parameter tuning: bias beta=2.00 | 909,558,144.17 | 121 ms | 100/100 | 不採用 | 直前 best: 912,040,323.48。過補正で平均悪化。ログ: `tools/out/step10g_bias_beta_200.txt` |
