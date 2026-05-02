@@ -61,6 +61,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 16A | 60変数 H/V の periodic ridge refit | 945,993,482.63 | 129 ms | 100/100 | 採用 | 直前 best: 941,435,675.65。100クエリごとに H/V を ridge refit して 20% blend。ログ: `tools/out/step16a_ridge_refit_hv.txt` |
 | Step 16B | H/V + residual の periodic ridge refit | 945,377,210.08 | 159 ms | 100/100 | 不採用 | 直前 best: 945,993,482.63。residual まで refit すると平均悪化。ログ: `tools/out/step16b_ridge_refit_hv_residual.txt` |
 | Step 17A | model 更新後 residual で bias 更新 | 948,781,620.76 | 130 ms | 100/100 | 採用 | 直前 best: 945,993,482.63。大域モデル更新後の残差だけを bias に配ると改善。ログ: `tools/out/step17a_bias_after_model_update.txt` |
+| Step 17B | count-aware bias update | 952,933,191.77 | 196 ms | 100/100 | 採用 | 直前 best: 948,781,620.76。通過回数の多い辺ほど bias 更新を弱めて改善。ログ: `tools/out/step17b_count_aware_bias.txt` |
 
 ## AHC003 追加改善まとめ
 

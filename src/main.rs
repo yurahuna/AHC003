@@ -51,6 +51,8 @@ struct Model {
     vr: [[f64; 2]; N],
     h_bias: [[f64; E]; N],
     v_bias: [[f64; N]; E],
+    h_bias_count: [[usize; E]; N],
+    v_bias_count: [[usize; N]; E],
     observations: Vec<Observation>,
 }
 
@@ -100,6 +102,8 @@ impl Model {
             vr: [[0.0; 2]; N],
             h_bias: [[0.0; E]; N],
             v_bias: [[0.0; N]; E],
+            h_bias_count: [[0; E]; N],
+            v_bias_count: [[0; N]; E],
             observations: Vec::new(),
         }
     }
@@ -255,16 +259,22 @@ impl Model {
         }
 
         if features.steps > 0 {
-            let delta = BIAS_BETA * bias_err / features.steps as f64;
+            let unit_delta = bias_err / features.steps as f64;
             for &edge in &features.edges {
                 match edge {
                     Edge::Horizontal { row, col } => {
-                        self.h_bias[row][col] =
-                            (self.h_bias[row][col] + delta).clamp(-BIAS_LIMIT, BIAS_LIMIT);
+                        let lr =
+                            BIAS_BETA / (1.0 + self.h_bias_count[row][col] as f64 / 8.0).sqrt();
+                        self.h_bias[row][col] = (self.h_bias[row][col] + lr * unit_delta)
+                            .clamp(-BIAS_LIMIT, BIAS_LIMIT);
+                        self.h_bias_count[row][col] += 1;
                     }
                     Edge::Vertical { row, col } => {
-                        self.v_bias[row][col] =
-                            (self.v_bias[row][col] + delta).clamp(-BIAS_LIMIT, BIAS_LIMIT);
+                        let lr =
+                            BIAS_BETA / (1.0 + self.v_bias_count[row][col] as f64 / 8.0).sqrt();
+                        self.v_bias[row][col] = (self.v_bias[row][col] + lr * unit_delta)
+                            .clamp(-BIAS_LIMIT, BIAS_LIMIT);
+                        self.v_bias_count[row][col] += 1;
                     }
                 }
             }
