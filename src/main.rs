@@ -20,7 +20,7 @@ struct Features {
 struct Candidate {
     path: String,
     features: Features,
-    estimated_cost: f64,
+    evaluation_cost: f64,
 }
 
 struct Model {
@@ -200,40 +200,79 @@ fn is_valid_path(s: Pos, t: Pos, path: &str) -> bool {
     i == t.i && j == t.j
 }
 
-fn build_candidate(s: Pos, path: String, model: &Model) -> Candidate {
-    let features = path_features(s, &path);
-    let estimated_cost = model.estimate(&features);
-    Candidate {
-        path,
-        features,
-        estimated_cost,
+fn detour_penalty(query_index: usize) -> f64 {
+    if query_index < 200 {
+        1000.0
+    } else if query_index < 500 {
+        300.0
+    } else {
+        0.0
     }
 }
 
-fn consider_candidate(best: &mut Option<Candidate>, s: Pos, t: Pos, path: String, model: &Model) {
+fn build_candidate(s: Pos, path: String, model: &Model, query_index: usize) -> Candidate {
+    let features = path_features(s, &path);
+    let estimated_cost = model.estimate(&features);
+    let evaluation_cost = estimated_cost + detour_penalty(query_index) * features.steps as f64;
+    Candidate {
+        path,
+        features,
+        evaluation_cost,
+    }
+}
+
+fn consider_candidate(
+    best: &mut Option<Candidate>,
+    s: Pos,
+    t: Pos,
+    path: String,
+    model: &Model,
+    query_index: usize,
+) {
     if !is_valid_path(s, t, &path) {
         return;
     }
 
-    let candidate = build_candidate(s, path, model);
+    let candidate = build_candidate(s, path, model, query_index);
     if best
         .as_ref()
-        .is_none_or(|current| candidate.estimated_cost < current.estimated_cost)
+        .is_none_or(|current| candidate.evaluation_cost < current.evaluation_cost)
     {
         *best = Some(candidate);
     }
 }
 
-fn choose_path(s: Pos, t: Pos, model: &Model) -> Candidate {
+fn choose_path(s: Pos, t: Pos, model: &Model, query_index: usize) -> Candidate {
     let mut best = None;
-    consider_candidate(&mut best, s, t, make_l_path(s, t, true), model);
-    consider_candidate(&mut best, s, t, make_l_path(s, t, false), model);
+    consider_candidate(&mut best, s, t, make_l_path(s, t, true), model, query_index);
+    consider_candidate(
+        &mut best,
+        s,
+        t,
+        make_l_path(s, t, false),
+        model,
+        query_index,
+    );
 
     for row in 0..N {
-        consider_candidate(&mut best, s, t, make_vhv_path(s, t, row), model);
+        consider_candidate(
+            &mut best,
+            s,
+            t,
+            make_vhv_path(s, t, row),
+            model,
+            query_index,
+        );
     }
     for col in 0..N {
-        consider_candidate(&mut best, s, t, make_hvh_path(s, t, col), model);
+        consider_candidate(
+            &mut best,
+            s,
+            t,
+            make_hvh_path(s, t, col),
+            model,
+            query_index,
+        );
     }
 
     let candidate = best.expect("at least one L-shaped path must be valid");
@@ -267,7 +306,7 @@ fn main() {
             j: nums[3],
         };
 
-        let candidate = choose_path(s, t, &model);
+        let candidate = choose_path(s, t, &model, query_index);
         writeln!(writer, "{}", candidate.path).unwrap();
         writer.flush().unwrap();
 
