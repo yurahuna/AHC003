@@ -54,6 +54,40 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 12C | bias decay + schedule | 939,347,726.64 | 146 ms | 100/100 | 不採用 | 直前 best: 941,368,288.68。組み合わせると平均悪化。ログ: `tools/out/step12c_bias_decay_schedule.txt` |
 | Step 13A | Dijkstra margin を後半だけ 8 に拡大 | 941,422,556.62 | 149 ms | 100/100 | 採用 | 直前 best: 941,368,288.68。`k>=800` の探索余地を拡大して微改善。ログ: `tools/out/step13a_dijkstra_margin_late8.txt` |
 | Step 13B | Dijkstra パス長 cap | 941,435,675.65 | 133 ms | 100/100 | 採用 | 直前 best: 941,422,556.62。マンハッタン距離+extra 超過の Dijkstra 候補を除外。ログ: `tools/out/step13b_dijkstra_len_cap.txt` |
+| Step 14 | 最終パラメータ整理・再評価 | 941,435,675.65 | 147 ms | 100/100 | final | 直前 best: 941,435,675.65。採用済み改善のみを残して再評価。ログ: `tools/out/step14_final.txt` |
+
+## AHC003 追加改善まとめ
+
+### 追加後の最終 solver 概要
+
+- 60 変数の `H[30], V[30]` を主モデルとして維持。
+- 固定分割 15 の residual `HR[30][2], VR[30][2]` を追加し、`k>=200` から評価・更新に使用。
+- residual 更新倍率は `0.25`、clip は `[-2500,2500]`。
+- 個別辺 bias は `beta=1.00`, clip `[-2000,2000]` のまま、各クエリで `0.9995` decay。
+- Dijkstra は `k<200` なし、`200<=k<500` margin 2、`500<=k<800` margin 5、`800<=k` margin 8。
+- Dijkstra 候補はマンハッタン距離 + extra (`k<500:8`, else `16`) を超えたら除外。
+
+### 追加で採用された改善一覧
+
+- Step 11A: 固定 15 分割 residual split。
+- Step 11C: residual split を `k>=200` から有効化。
+- Step 12A: bias decay `0.9995`。
+- Step 13A: Dijkstra margin を後半だけ 8 に拡大。
+- Step 13B: Dijkstra パス長 cap。
+
+### 追加で不採用だった改善一覧
+
+- Step 11B: residual 更新倍率 `0.50`。
+- Step 12B: bias beta schedule 単独。
+- Step 12C: bias decay + schedule。
+
+### 追加改善後の最終 100 ケース結果
+
+- 最終 100 ケース平均スコア: 941,435,675.65
+- 最大実行時間: 147 ms
+- AC 数: 100/100
+- solver code commit: `169b8b5`
+- 最終評価ログ: `tools/out/step14_final.txt`
 
 ## AHC003 最終まとめ
 
@@ -63,7 +97,9 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 - オンライン SGD 更新: `eta=0.70/0.40/0.16`, `lambda=5.0`。
 - 候補生成: L 字 2 候補、全行 V-H-V、全列 H-V-H、矩形制限 Dijkstra。
 - 遠回り抑制: `k<200:1000`, `k<500:300`, else `0`。
-- 個別辺 bias: `beta=1.00`, clip `[-2000,2000]`。
+- 固定分割 15 の residual `HR[30][2], VR[30][2]` を `k>=200` から使用。
+- 個別辺 bias: `beta=1.00`, clip `[-2000,2000]`, decay `0.9995`。
+- Dijkstra は後半 margin 8 とパス長 cap を使用。
 
 ### 採用された改善一覧
 
@@ -74,6 +110,9 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 - Step 5: 矩形制限 Dijkstra 候補。
 - Step 9: 個別辺 bias。
 - Step 10: `bias beta=1.00`、`eta=0.70/0.40/0.16`。
+- Step 11A/11C: 固定 15 分割 residual と `k>=200` 有効化。
+- Step 12A: bias decay `0.9995`。
+- Step 13A/13B: 後半 Dijkstra margin 8 とパス長 cap。
 
 ### 不採用だった改善一覧
 
@@ -81,11 +120,13 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 - Step 7: 固定 15 分割の 120 変数モデル。
 - Step 8: Step 7 不採用のためスキップ。
 - Step 10: Dijkstra 開始タイミング変更、Dijkstra margin 3/7、detour penalty 無効、過大な `bias beta=2.00`、過大な `eta=1.00/0.60/0.24`。
+- Step 11B: residual 更新倍率 `0.50`。
+- Step 12B/12C: bias schedule 単独、bias decay + schedule。
 
 ### 最終 100 ケース結果
 
-- 最終 100 ケース平均スコア: 939,215,411.63
-- 最大実行時間: 219 ms
+- 最終 100 ケース平均スコア: 941,435,675.65
+- 最大実行時間: 147 ms
 - AC 数: 100/100
-- 最終採用 solver commit hash: `90c53dc`
-- 最終評価ログ: `tools/out/step10m_eta_larger.txt`
+- 最終採用 solver commit hash: `169b8b5`
+- 最終評価ログ: `tools/out/step14_final.txt`
