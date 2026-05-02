@@ -15,6 +15,9 @@ const HV_REFIT_START: usize = 200;
 const HV_REFIT_INTERVAL: usize = 100;
 const HV_REFIT_RIDGE: f64 = 50.0;
 const HV_REFIT_BLEND: f64 = 0.20;
+const HV_DIM: usize = 2 * N;
+const POSTERIOR_SIGMA2_MIN: f64 = 100.0;
+const POSTERIOR_SIGMA2_MAX: f64 = 100000.0;
 
 #[derive(Clone, Copy)]
 struct Pos {
@@ -42,6 +45,7 @@ struct Candidate {
     path: String,
     features: Features,
     evaluation_cost: f64,
+    posterior_std: f64,
 }
 
 struct Model {
@@ -54,6 +58,9 @@ struct Model {
     h_bias_count: [[usize; E]; N],
     v_bias_count: [[usize; N]; E],
     observations: Vec<Observation>,
+    posterior_inv: [[f64; HV_DIM]; HV_DIM],
+    posterior_sigma2: f64,
+    posterior_ready: bool,
 }
 
 #[derive(Clone)]
@@ -105,6 +112,9 @@ impl Model {
             h_bias_count: [[0; E]; N],
             v_bias_count: [[0; N]; E],
             observations: Vec::new(),
+            posterior_inv: [[0.0; HV_DIM]; HV_DIM],
+            posterior_sigma2: 0.0,
+            posterior_ready: false,
         }
     }
 
@@ -291,9 +301,8 @@ impl Model {
     }
 
     fn refit_hv(&mut self) {
-        const M: usize = 2 * N;
-        let mut mat = vec![vec![0.0; M]; M];
-        let mut rhs = vec![0.0; M];
+        let mut mat = vec![vec![0.0; HV_DIM]; HV_DIM];
+        let mut rhs = vec![0.0; HV_DIM];
         for i in 0..N {
             mat[i][i] += HV_REFIT_RIDGE;
             rhs[i] += HV_REFIT_RIDGE * self.h[i];
@@ -322,7 +331,9 @@ impl Model {
             }
         }
 
+        let posterior_mat = mat.clone();
         if let Some(solution) = solve_linear_system(mat, rhs) {
+            self.update_posterior(&posterior_mat, &solution);
             for i in 0..N {
                 self.h[i] = (self.h[i] * (1.0 - HV_REFIT_BLEND) + solution[i] * HV_REFIT_BLEND)
                     .clamp(MIN_EDGE_COST, 10000.0);
@@ -330,6 +341,61 @@ impl Model {
                     .clamp(MIN_EDGE_COST, 10000.0);
             }
         }
+    }
+
+    fn update_posterior(&mut self, mat: &[Vec<f64>], solution: &[f64]) {
+        let Some(inv) = invert_matrix(mat.to_vec()) else {
+            self.posterior_ready = false;
+            return;
+        };
+
+        for i in 0..HV_DIM {
+            for j in 0..HV_DIM {
+                self.posterior_inv[i][j] = inv[i][j];
+            }
+        }
+
+        let mut se = 0.0;
+        for obs in &self.observations {
+            let target = obs.observed
+                - self.residual_contribution(&obs.features, obs.query_index)
+                - self.bias_contribution(&obs.features);
+            let mut pred = 0.0;
+            for i in 0..N {
+                pred += obs.features.h[i] * solution[i];
+                pred += obs.features.v[i] * solution[N + i];
+            }
+            let err = target - pred;
+            se += err * err;
+        }
+
+        let denom = self.observations.len().max(1) as f64;
+        self.posterior_sigma2 = (se / denom).clamp(POSTERIOR_SIGMA2_MIN, POSTERIOR_SIGMA2_MAX);
+        self.posterior_ready = true;
+    }
+
+    fn posterior_std(&self, features: &Features) -> f64 {
+        if !self.posterior_ready {
+            return 0.0;
+        }
+
+        let mut indices = Vec::with_capacity(HV_DIM);
+        for i in 0..N {
+            if features.h[i] != 0.0 {
+                indices.push((i, features.h[i]));
+            }
+            if features.v[i] != 0.0 {
+                indices.push((N + i, features.v[i]));
+            }
+        }
+
+        let mut variance = 0.0;
+        for &(a, ca) in &indices {
+            for &(b, cb) in &indices {
+                variance += ca * self.posterior_inv[a][b] * cb;
+            }
+        }
+        (self.posterior_sigma2 * variance.max(0.0)).sqrt()
     }
 }
 
@@ -367,6 +433,50 @@ fn solve_linear_system(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>
         }
     }
     Some(b)
+}
+
+fn invert_matrix(mut a: Vec<Vec<f64>>) -> Option<Vec<Vec<f64>>> {
+    let n = a.len();
+    let mut inv = vec![vec![0.0; n]; n];
+    for (i, row) in inv.iter_mut().enumerate() {
+        row[i] = 1.0;
+    }
+
+    for col in 0..n {
+        let mut pivot = col;
+        for row in col + 1..n {
+            if a[row][col].abs() > a[pivot][col].abs() {
+                pivot = row;
+            }
+        }
+        if a[pivot][col].abs() < 1e-9 {
+            return None;
+        }
+        a.swap(col, pivot);
+        inv.swap(col, pivot);
+
+        let div = a[col][col];
+        for j in 0..n {
+            a[col][j] /= div;
+            inv[col][j] /= div;
+        }
+
+        for row in 0..n {
+            if row == col {
+                continue;
+            }
+            let factor = a[row][col];
+            if factor == 0.0 {
+                continue;
+            }
+            for j in 0..n {
+                a[row][j] -= factor * a[col][j];
+                inv[row][j] -= factor * inv[col][j];
+            }
+        }
+    }
+
+    Some(inv)
 }
 
 fn append_vertical(path: &mut String, from: usize, to: usize) {
@@ -625,10 +735,12 @@ fn build_candidate(s: Pos, path: String, model: &Model, query_index: usize) -> C
     let features = path_features(s, &path);
     let estimated_cost = model.estimate_with_bias(&features, query_index);
     let evaluation_cost = estimated_cost + detour_penalty(query_index) * features.steps as f64;
+    let posterior_std = model.posterior_std(&features);
     Candidate {
         path,
         features,
         evaluation_cost,
+        posterior_std,
     }
 }
 
@@ -645,6 +757,7 @@ fn consider_candidate(
     }
 
     let candidate = build_candidate(s, path, model, query_index);
+    let _ = candidate.posterior_std;
     if best
         .as_ref()
         .is_none_or(|current| candidate.evaluation_cost < current.evaluation_cost)
