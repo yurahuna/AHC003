@@ -65,6 +65,12 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 18A | Dijkstra 候補の penalty 違いを複数追加 | 952,973,729.69 | 160 ms | 100/100 | 採用 | 直前 best: 952,933,191.77。step penalty 0/100/300 の Dijkstra 候補を追加して小幅改善。ログ: `tools/out/step18a_multi_penalty_dijkstra.txt` |
 | Step 19 | 最終整理・再評価 | 952,973,729.69 | 181 ms | 100/100 | final | 直前 best: 952,973,729.69。採用済み改善のみを残して再評価。ログ: `tools/out/step19_final.txt` |
 
+## AHC003 探索系実験結果
+
+| Step | 内容 | Avg Score | Max Time | AC | 採否 | Commit |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| Step 20 baseline | 現 best solver 再評価 | 952,973,729.69 | 262 ms | 100/100 | baseline | HEAD `f620f8b`, code `a834243`; ログ: `tools/out/step20_baseline_recheck.txt` |
+
 ## AHC003 Step 11-14 追加改善まとめ
 
 ### Step 14 時点の solver 概要
