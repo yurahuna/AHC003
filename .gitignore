@@ -22,5 +22,7 @@ target
 
 # ignore generated files
 tools
+tools/out/
 pahcer
 reference
+ahc003_solver
