@@ -2,11 +2,71 @@ use std::io::{self, BufRead, Write};
 
 const N: usize = 30;
 const Q: usize = 1000;
+const MIN_EDGE_COST: f64 = 100.0;
 
 #[derive(Clone, Copy)]
 struct Pos {
     i: usize,
     j: usize,
+}
+
+#[derive(Clone)]
+struct Features {
+    h: [f64; N],
+    v: [f64; N],
+    steps: usize,
+}
+
+struct Candidate {
+    path: String,
+    features: Features,
+    estimated_cost: f64,
+}
+
+struct Model {
+    h: [f64; N],
+    v: [f64; N],
+}
+
+impl Model {
+    fn new() -> Self {
+        Self {
+            h: [5000.0; N],
+            v: [5000.0; N],
+        }
+    }
+
+    fn estimate(&self, features: &Features) -> f64 {
+        let mut cost = 0.0;
+        for i in 0..N {
+            cost += features.h[i] * self.h[i];
+            cost += features.v[i] * self.v[i];
+        }
+        cost
+    }
+
+    fn update(&mut self, features: &Features, observed: f64, query_index: usize) {
+        let pred = self.estimate(features);
+        let err = observed - pred;
+        let mut den = 5.0;
+        for i in 0..N {
+            den += features.h[i] * features.h[i];
+            den += features.v[i] * features.v[i];
+        }
+
+        let eta = if query_index < 100 {
+            0.35
+        } else if query_index < 400 {
+            0.20
+        } else {
+            0.08
+        };
+
+        for i in 0..N {
+            self.h[i] = (self.h[i] + eta * err * features.h[i] / den).max(MIN_EDGE_COST);
+            self.v[i] = (self.v[i] + eta * err * features.v[i] / den).max(MIN_EDGE_COST);
+        }
+    }
 }
 
 fn append_vertical(path: &mut String, from: usize, to: usize) {
@@ -43,6 +103,41 @@ fn make_l_path(s: Pos, t: Pos, horizontal_first: bool) -> String {
         append_horizontal(&mut path, s.j, t.j);
     }
     path
+}
+
+fn path_features(s: Pos, path: &str) -> Features {
+    let mut features = Features {
+        h: [0.0; N],
+        v: [0.0; N],
+        steps: 0,
+    };
+    let mut i = s.i;
+    let mut j = s.j;
+
+    for ch in path.bytes() {
+        match ch {
+            b'U' => {
+                features.v[j] += 1.0;
+                i -= 1;
+            }
+            b'D' => {
+                features.v[j] += 1.0;
+                i += 1;
+            }
+            b'L' => {
+                features.h[i] += 1.0;
+                j -= 1;
+            }
+            b'R' => {
+                features.h[i] += 1.0;
+                j += 1;
+            }
+            _ => unreachable!(),
+        }
+        features.steps += 1;
+    }
+
+    features
 }
 
 fn is_valid_path(s: Pos, t: Pos, path: &str) -> bool {
@@ -89,24 +184,26 @@ fn is_valid_path(s: Pos, t: Pos, path: &str) -> bool {
     i == t.i && j == t.j
 }
 
-fn estimated_l_cost(s: Pos, t: Pos) -> i64 {
-    ((s.i.abs_diff(t.i) + s.j.abs_diff(t.j)) as i64) * 5000
+fn build_candidate(s: Pos, t: Pos, path: String, model: &Model) -> Candidate {
+    debug_assert!(is_valid_path(s, t, &path));
+    let features = path_features(s, &path);
+    let estimated_cost = model.estimate(&features);
+    Candidate {
+        path,
+        features,
+        estimated_cost,
+    }
 }
 
-fn choose_path(s: Pos, t: Pos) -> String {
-    let horizontal_first = make_l_path(s, t, true);
-    let vertical_first = make_l_path(s, t, false);
+fn choose_path(s: Pos, t: Pos, model: &Model) -> Candidate {
+    let horizontal_first = build_candidate(s, t, make_l_path(s, t, true), model);
+    let vertical_first = build_candidate(s, t, make_l_path(s, t, false), model);
 
-    let horizontal_cost = estimated_l_cost(s, t);
-    let vertical_cost = estimated_l_cost(s, t);
-
-    let path = if horizontal_cost <= vertical_cost {
+    if horizontal_first.estimated_cost <= vertical_first.estimated_cost {
         horizontal_first
     } else {
         vertical_first
-    };
-    debug_assert!(is_valid_path(s, t, &path));
-    path
+    }
 }
 
 fn main() {
@@ -115,8 +212,9 @@ fn main() {
     let stdout = io::stdout();
     let mut writer = io::BufWriter::new(stdout.lock());
     let mut line = String::new();
+    let mut model = Model::new();
 
-    for _ in 0..Q {
+    for query_index in 0..Q {
         line.clear();
         if reader.read_line(&mut line).unwrap() == 0 {
             break;
@@ -134,14 +232,15 @@ fn main() {
             j: nums[3],
         };
 
-        let path = choose_path(s, t);
-        writeln!(writer, "{path}").unwrap();
+        let candidate = choose_path(s, t, &model);
+        writeln!(writer, "{}", candidate.path).unwrap();
         writer.flush().unwrap();
 
         line.clear();
         if reader.read_line(&mut line).unwrap() == 0 {
             break;
         }
-        let _observed = line.trim().parse::<i64>().unwrap();
+        let observed = line.trim().parse::<f64>().unwrap();
+        model.update(&candidate.features, observed, query_index);
     }
 }
