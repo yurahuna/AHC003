@@ -39,3 +39,10 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 10E | parameter tuning: bias beta=0.50 | 937,297,000.77 | 122 ms | 100/100 | 候補 | 直前 best: 912,040,323.48。改善したが beta=1.00 が上回った。ログ: `tools/out/step10e_bias_beta_050.txt` |
 | Step 10F | parameter tuning: bias beta=1.00 | 938,514,190.30 | 124 ms | 100/100 | 採用 | 直前 best: 912,040,323.48。beta 探索で最良。ログ: `tools/out/step10f_bias_beta_100.txt` |
 | Step 10G | parameter tuning: bias beta=2.00 | 909,558,144.17 | 121 ms | 100/100 | 不採用 | 直前 best: 912,040,323.48。過補正で平均悪化。ログ: `tools/out/step10g_bias_beta_200.txt` |
+| Step 10H | parameter tuning: Dijkstra start=100 | 936,588,834.24 | 134 ms | 100/100 | 不採用 | 直前 best: 938,514,190.30。開始が早すぎて平均悪化。ログ: `tools/out/step10h_dijkstra_start100.txt` |
+| Step 10I | parameter tuning: Dijkstra start=300 | 937,450,331.53 | 121 ms | 100/100 | 不採用 | 直前 best: 938,514,190.30。開始が遅く平均悪化。ログ: `tools/out/step10i_dijkstra_start300.txt` |
+| Step 10J | parameter tuning: Dijkstra margin=3/7 | 938,291,223.62 | 131 ms | 100/100 | 不採用 | 直前 best: 938,514,190.30。わずかに平均悪化。ログ: `tools/out/step10j_dijkstra_margin_3_7.txt` |
+| Step 10K | parameter tuning: detour penalty 無効 | 936,911,442.76 | 129 ms | 100/100 | 不採用 | 直前 best: 938,514,190.30。平均悪化。ログ: `tools/out/step10k_no_detour_penalty.txt` |
+| Step 10L | parameter tuning: eta=0.50/0.30/0.12 | 938,944,026.83 | 128 ms | 100/100 | 候補 | 直前 best: 938,514,190.30。改善したが eta=0.70/0.40/0.16 が上回った。ログ: `tools/out/step10l_eta_large.txt` |
+| Step 10M | parameter tuning: eta=0.70/0.40/0.16 | 939,215,411.63 | 219 ms | 100/100 | 採用 | 直前 best: 938,514,190.30。eta 探索で最良。ログ: `tools/out/step10m_eta_larger.txt` |
+| Step 10N | parameter tuning: eta=1.00/0.60/0.24 | 935,224,632.77 | 186 ms | 100/100 | 不採用 | 直前 best: 938,514,190.30。更新過大で平均悪化。ログ: `tools/out/step10n_eta_very_large.txt` |

@@ -122,11 +122,11 @@ impl Model {
         }
 
         let eta = if query_index < 100 {
-            0.35
+            0.70
         } else if query_index < 400 {
-            0.20
+            0.40
         } else {
-            0.08
+            0.16
         };
 
         for i in 0..N {
