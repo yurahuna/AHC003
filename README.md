@@ -72,6 +72,10 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 20 baseline | 現 best solver 再評価 | 952,973,729.69 | 262 ms | 100/100 | baseline | HEAD `f620f8b`, code `a834243`; ログ: `tools/out/step20_baseline_recheck.txt` |
 | Step 20A | count-based LCB Dijkstra 候補追加 | 952,973,729.69 | 168 ms | 100/100 | 不採用 | Avg が現 best と同値で改善なし。solver は baseline に戻した。ログ: `tools/out/step20a_count_lcb_candidate.txt` |
 | Step 20B | LCB 候補に mean margin filter | 952,973,729.69 | 184 ms | 100/100 | 不採用 | Avg が現 best と同値で改善なし。LCB 候補だけ filter。ログ: `tools/out/step20b_lcb_margin_filter.txt` |
+| Step 20C-A | LCB sweep A alpha=80/30, margin=400/180/60 | 952,973,729.69 | 168 ms | 100/100 | 不採用 | 現 best と同値で改善なし。ログ: `tools/out/step20c_lcb_sweep_A.txt` |
+| Step 20C-B | LCB sweep B alpha=50/20, margin=300/120/40 | 952,973,729.69 | 166 ms | 100/100 | 不採用 | 現 best と同値で改善なし。ログ: `tools/out/step20c_lcb_sweep_B.txt` |
+| Step 20C-C | LCB sweep C alpha=120/50, margin=500/220/80 | 952,973,729.69 | 172 ms | 100/100 | 不採用 | 現 best と同値で改善なし。ログ: `tools/out/step20c_lcb_sweep_C.txt` |
+| Step 20C-D | LCB sweep D alpha=80/0, margin=300/0 | 952,973,729.69 | 170 ms | 100/100 | 不採用 | 現 best と同値で改善なし。ログ: `tools/out/step20c_lcb_sweep_D.txt` |
 
 ## AHC003 Step 11-14 追加改善まとめ
 
