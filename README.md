@@ -86,6 +86,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 23B | future VOI 近似（対角 W） | 952,847,720.24 | 191 ms | 100/100 | 不採用 | Avg 悪化。solver は Step 21A に戻した。ログ: `tools/out/step23b_future_voi.txt` |
 | Step 24A | 探索 cutoff sweep 400/500/600 | - | - | - | スキップ | 採用済み探索選択がないため対象なし。Step 21A は compute-only。 |
 | Step 24B | 探索候補の採用率制限 | - | - | - | スキップ | 採用済み探索候補がないため対象なし。 |
+| Step 25 | 最終整理・再評価 | 952,973,729.69 | 177 ms | 100/100 | final | code `27a7d5e`; 採用済みは Step 21A の compute-only のみ。ログ: `tools/out/step25_final.txt` |
 
 ## AHC003 Step 11-14 追加改善まとめ
 
@@ -133,6 +134,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 - 個別辺 bias: model 更新後の残差を使い、`beta=1.00`, clip `[-2000,2000]`, decay `0.9995`。
 - bias 更新は通過回数に応じて `1/sqrt(1+count/8)` で減衰。
 - Dijkstra は後半 margin 8、パス長 cap、step penalty 0/100/300 の複数候補を使用。
+- 60 変数 ridge の posterior std を計算して保持するが、最終経路選択には使わない。
 
 ### 採用された改善一覧
 
@@ -150,6 +152,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 - Step 17A: model 更新後 residual で bias 更新。
 - Step 17B: count-aware bias update。
 - Step 18A: Dijkstra の step penalty 違いを複数候補化。
+- Step 21A: 60 変数 ridge posterior std の compute-only 実装。
 
 ### 不採用だった改善一覧
 
@@ -162,11 +165,16 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 - Step 15A/15B: bias profile による split 推定。
 - Step 15C: Step 15A/15B 不採用のためスキップ。
 - Step 16B: `H/V + residual` の periodic ridge refit。
+- Step 20A/20B/20C: count-based LCB Dijkstra 候補と sweep。
+- Step 21B/21C: posterior LCB 選択、posterior edge LCB Dijkstra。
+- Step 22A/22B: Thompson sampling Dijkstra 候補。
+- Step 23A/23B: information gain、future VOI 近似。
+- Step 24A/24B: 探索系採用なしのためスキップ。
 
 ### 最終 100 ケース結果
 
 - 最終 100 ケース平均スコア: 952,973,729.69
-- 最大実行時間: 181 ms
+- 最大実行時間: 177 ms
 - AC 数: 100/100
-- 最終採用 solver code commit: `a834243`
-- 最終評価ログ: `tools/out/step19_final.txt`
+- 最終採用 solver code commit: `27a7d5e`
+- 最終評価ログ: `tools/out/step25_final.txt`
