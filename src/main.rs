@@ -8,6 +8,8 @@ const Q: usize = 1000;
 const MIN_EDGE_COST: f64 = 100.0;
 const BIAS_LIMIT: f64 = 2000.0;
 const BIAS_BETA: f64 = 1.00;
+const RESIDUAL_LIMIT: f64 = 2500.0;
+const RESIDUAL_RATE: f64 = 0.25;
 
 #[derive(Clone, Copy)]
 struct Pos {
@@ -19,6 +21,8 @@ struct Pos {
 struct Features {
     h: [f64; N],
     v: [f64; N],
+    hr: [[f64; 2]; N],
+    vr: [[f64; 2]; N],
     edges: Vec<Edge>,
     steps: usize,
 }
@@ -38,6 +42,8 @@ struct Candidate {
 struct Model {
     h: [f64; N],
     v: [f64; N],
+    hr: [[f64; 2]; N],
+    vr: [[f64; 2]; N],
     h_bias: [[f64; E]; N],
     v_bias: [[f64; N]; E],
 }
@@ -77,17 +83,37 @@ impl Model {
         Self {
             h: [5000.0; N],
             v: [5000.0; N],
+            hr: [[0.0; 2]; N],
+            vr: [[0.0; 2]; N],
             h_bias: [[0.0; E]; N],
             v_bias: [[0.0; N]; E],
         }
     }
 
+    fn horizontal_side(col: usize) -> usize {
+        if col < 15 {
+            0
+        } else {
+            1
+        }
+    }
+
+    fn vertical_side(row: usize) -> usize {
+        if row < 15 {
+            0
+        } else {
+            1
+        }
+    }
+
     fn horizontal_cost(&self, row: usize, col: usize) -> f64 {
-        (self.h[row] + self.h_bias[row][col]).max(MIN_EDGE_COST)
+        let side = Self::horizontal_side(col);
+        (self.h[row] + self.hr[row][side] + self.h_bias[row][col]).max(MIN_EDGE_COST)
     }
 
     fn vertical_cost(&self, row: usize, col: usize) -> f64 {
-        (self.v[col] + self.v_bias[row][col]).max(MIN_EDGE_COST)
+        let side = Self::vertical_side(row);
+        (self.v[col] + self.vr[col][side] + self.v_bias[row][col]).max(MIN_EDGE_COST)
     }
 
     fn estimate_with_bias(&self, features: &Features) -> f64 {
@@ -106,6 +132,10 @@ impl Model {
         for i in 0..N {
             cost += features.h[i] * self.h[i];
             cost += features.v[i] * self.v[i];
+            for side in 0..2 {
+                cost += features.hr[i][side] * self.hr[i][side];
+                cost += features.vr[i][side] * self.vr[i][side];
+            }
         }
         cost
     }
@@ -119,6 +149,10 @@ impl Model {
         for i in 0..N {
             den += features.h[i] * features.h[i];
             den += features.v[i] * features.v[i];
+            for side in 0..2 {
+                den += features.hr[i][side] * features.hr[i][side];
+                den += features.vr[i][side] * features.vr[i][side];
+            }
         }
 
         let eta = if query_index < 100 {
@@ -132,6 +166,14 @@ impl Model {
         for i in 0..N {
             self.h[i] = (self.h[i] + eta * err * features.h[i] / den).max(MIN_EDGE_COST);
             self.v[i] = (self.v[i] + eta * err * features.v[i] / den).max(MIN_EDGE_COST);
+            for side in 0..2 {
+                self.hr[i][side] = (self.hr[i][side]
+                    + RESIDUAL_RATE * eta * err * features.hr[i][side] / den)
+                    .clamp(-RESIDUAL_LIMIT, RESIDUAL_LIMIT);
+                self.vr[i][side] = (self.vr[i][side]
+                    + RESIDUAL_RATE * eta * err * features.vr[i][side] / den)
+                    .clamp(-RESIDUAL_LIMIT, RESIDUAL_LIMIT);
+            }
         }
 
         if features.steps > 0 {
@@ -285,6 +327,8 @@ fn path_features(s: Pos, path: &str) -> Features {
     let mut features = Features {
         h: [0.0; N],
         v: [0.0; N],
+        hr: [[0.0; 2]; N],
+        vr: [[0.0; 2]; N],
         edges: Vec::with_capacity(path.len()),
         steps: 0,
     };
@@ -295,21 +339,25 @@ fn path_features(s: Pos, path: &str) -> Features {
         match ch {
             b'U' => {
                 features.v[j] += 1.0;
+                features.vr[j][Model::vertical_side(i - 1)] += 1.0;
                 features.edges.push(Edge::Vertical { row: i - 1, col: j });
                 i -= 1;
             }
             b'D' => {
                 features.v[j] += 1.0;
+                features.vr[j][Model::vertical_side(i)] += 1.0;
                 features.edges.push(Edge::Vertical { row: i, col: j });
                 i += 1;
             }
             b'L' => {
                 features.h[i] += 1.0;
+                features.hr[i][Model::horizontal_side(j - 1)] += 1.0;
                 features.edges.push(Edge::Horizontal { row: i, col: j - 1 });
                 j -= 1;
             }
             b'R' => {
                 features.h[i] += 1.0;
+                features.hr[i][Model::horizontal_side(j)] += 1.0;
                 features.edges.push(Edge::Horizontal { row: i, col: j });
                 j += 1;
             }

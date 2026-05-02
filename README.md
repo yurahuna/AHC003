@@ -46,6 +46,7 @@ Codespaces では [.devcontainer/devcontainer.json](.devcontainer/devcontainer.j
 | Step 10L | parameter tuning: eta=0.50/0.30/0.12 | 938,944,026.83 | 128 ms | 100/100 | 候補 | 直前 best: 938,514,190.30。改善したが eta=0.70/0.40/0.16 が上回った。ログ: `tools/out/step10l_eta_large.txt` |
 | Step 10M | parameter tuning: eta=0.70/0.40/0.16 | 939,215,411.63 | 219 ms | 100/100 | 採用 | 直前 best: 938,514,190.30。eta 探索で最良。ログ: `tools/out/step10m_eta_larger.txt` |
 | Step 10N | parameter tuning: eta=1.00/0.60/0.24 | 935,224,632.77 | 186 ms | 100/100 | 不採用 | 直前 best: 938,514,190.30。更新過大で平均悪化。ログ: `tools/out/step10n_eta_very_large.txt` |
+| Step 11A | residual split 補正、固定分割15 rate=0.25 | 940,122,642.02 | 187 ms | 100/100 | 採用 | 直前 best: 939,215,411.63。H/V を維持し HR/VR residual を追加。ログ: `tools/out/step11a_residual_split_fixed15.txt` |
 
 ## AHC003 最終まとめ
 
